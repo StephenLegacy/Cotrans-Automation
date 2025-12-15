@@ -1,0 +1,218 @@
+{
+  "name": "Gmail to Google Sheets - Real-time",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "includeSpamTrash": false,
+          "labelIds": [
+            "INBOX",
+            "UNREAD"
+          ],
+          "q": "has:attachment",
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "id": "6eea22fb-ee4a-4eae-bc6c-f96cbfeff033",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "x0H5mJWn7L9IByPI",
+          "name": "cotrans email"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1cgdzp4zTpVkRkdPjzGSr8alWzgiE5o3iKLPJnLaNXeY",
+          "mode": "list",
+          "cachedResultName": "cotransglobal applicants",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cgdzp4zTpVkRkdPjzGSr8alWzgiE5o3iKLPJnLaNXeY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $json.email }}",
+            "Full Name": "={{ $json.fullName }}",
+            "Contact ": "={{ $json.phone }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Contact ",
+              "displayName": "Contact ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "25ce5413-3b10-43d4-a48c-e6033dea770f",
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        672,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "soyFRjEUdGYvAzcF",
+          "name": "cotrans sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const html = $json.textAsHtml || \"\";\n\nconst nameMatch = html.match(/Full Name\\s*([\\w\\s]+)/i);\nconst emailMatch = html.match(/mailto:([\\w.-]+@[\\w.-]+\\.\\w+)/i);\nconst phoneMatch = html.match(/Phone\\s*(\\+?\\d[\\d\\s-]+)/i);\n\nreturn [\n  {\n    json: {\n      fullName: nameMatch ? nameMatch[1].trim() : null,\n      email: emailMatch ? emailMatch[1].trim() : null,\n      phone: phoneMatch ? phoneMatch[1].trim() : null,\n    }\n  }\n];\n\n"
+      },
+      "id": "9efc5595-d019-416a-9269-e7e1885d7501",
+      "name": "Extract Contact Info1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "condition-1",
+              "leftValue": "={{ $json.fullName }}",
+              "rightValue": "N/A",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "condition-2",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "N/A",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "ace62f9c-71ad-4979-848f-31fde3d7afdd",
+      "name": "Filter Valid Contacts1",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extract Contact Info1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Contact Info1": {
+      "main": [
+        [
+          {
+            "node": "Filter Valid Contacts1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Valid Contacts1": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "486d5f38-b72e-4b99-ace2-6667a16031c9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a7fd92740ab22acdb0ce33b70fd059b8b287f837c169a5eb5a14240070fb5acc"
+  },
+  "id": "5bG3DOWTVgQkBwc6",
+  "tags": []
+}

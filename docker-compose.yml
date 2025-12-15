@@ -1,0 +1,19 @@
+version: "3.9"
+
+services:
+  n8n:
+    image: n8nio/n8n:1.121.3
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_LICENSE_KEY=${N8N_LICENSE_KEY}
+      - N8N_HOST=${N8N_HOST}
+      - N8N_PORT=${N8N_PORT}
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=${WEBHOOK_URL}
+      - DB_SQLITE_POOL_SIZE=5
+      - N8N_RUNNERS_ENABLED=true
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - N8N_GIT_NODE_DISABLE_BARE_REPOS=true
+    volumes:
+      - ./.n8n:/home/node/.n8n
